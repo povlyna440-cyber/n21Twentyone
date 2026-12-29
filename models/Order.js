@@ -29,6 +29,11 @@ const orderSchema = new mongoose.Schema(
       default: 0
     },
 
+    paymentMethod: { type: String, default: "" },
+    paymentStatus: { type: String, default: "pending" },
+    paymentTranId: { type: String, default: "" },
+    paymentReference: { type: String, default: "" },
+    stockDeducted: { type: Boolean, default: false },
     slip: {
       type: String,
       default: ""
