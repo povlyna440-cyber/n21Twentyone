@@ -4,8 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>N21 TWENTY ONE</title>
-   <meta name="description" content="N21 TWENTY ONE Official Website"
-  <meta name="google-site-verification" content="nJcOD8Va59jwCEnO3xaEk8b5voXLba7khjxY03JeMJY" />
+
 <style>
 * {
   margin: 0;
@@ -2759,7 +2758,19 @@ body.dark .selected-price{
   <button class="viewer-nav viewer-next" type="button" onclick="viewerStep(1)">›</button>
 </div>
 
-  <script>
+  <footer class="n21-payment-footer" aria-label="Accepted payment methods">
+  <div class="n21-payment-footer-inner">
+    <span class="n21-payment-footer-label">WE ACCEPT</span>
+    <img src="assets/aba-khqr-we-accept.svg" alt="We accept ABA KHQR" width="72" height="20">
+  </div>
+</footer>
+<style>
+.n21-payment-footer{padding:18px 16px;text-align:center;background:#fff;border-top:1px solid #e8e4dc}
+.n21-payment-footer-inner{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.n21-payment-footer-label{font:750 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.8px;color:#777}
+.n21-payment-footer img{display:block;width:72px;height:20px;object-fit:contain}
+</style>
+<script>
   const API_ORIGIN = window.location.origin;
   const TELEGRAM_URL = "https://t.me/N21twentyone";
 
