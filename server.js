@@ -210,16 +210,25 @@ app.put("/api/admin/orders/:id", async(req,res)=>{
 
 });
 // ===== GET PRODUCTS =====
+// Return real MongoDB products with valid ObjectId
 app.get("/api/products", async (req, res) => {
   try {
-    const data = await Product.find().sort({ createdAt: -1 });
-    res.json(data);
+    const products = await Product.find({
+      status: { $ne: "inactive" }
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json(products);
+
   } catch (err) {
-    console.log("Get Products Error:", err);
-    res.status(500).json({ error: "Get products failed" });
+    console.error("Get Products Error:", err);
+
+    res.status(500).json({
+      error: "Get products failed"
+    });
   }
 });
-
 // ===== DELETE PRODUCT =====
 app.delete("/api/products/:id", async (req, res) => {
   try {
@@ -401,12 +410,7 @@ const productImage =
   }
 }
 
-    // កាត់ stock តែបន្ទាប់ពី order + telegram ជោគជ័យ
-    for (const productId of Object.keys(qtyByProduct)) {
-      await Product.findByIdAndUpdate(productId, {
-        $inc: { stock: -qtyByProduct[productId] }
-      });
-    }
+    // Inventory is deducted only after payment verification.
 
     res.json({
       success: true,
@@ -473,7 +477,18 @@ app.delete("/api/admin/orders", async (req, res) => {
 
 // ===== ADMIN STATIC =====
 app.use("/admin", express.static(path.join(__dirname, "admin")));
-
+const crypto = require("crypto");
+function abaTime(){const d=new Date();return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,"0")+String(d.getUTCDate()).padStart(2,"0")+String(d.getUTCHours()).padStart(2,"0")+String(d.getUTCMinutes()).padStart(2,"0")+String(d.getUTCSeconds()).padStart(2,"0")}
+function abaHash(value,key){return crypto.createHmac("sha512",key).update(value,"utf8").digest("base64")}
+function abaCfg(){const c={merchant:process.env.ABA_MERCHANT_ID,key:process.env.ABA_API_KEY,base:(process.env.ABA_BASE_URL||"https://checkout-sandbox.payway.com.kh").replace(/\/$/,""),template:process.env.ABA_QR_IMAGE_TEMPLATE};if(!c.merchant||!c.key||!c.template)throw Error("Set ABA_MERCHANT_ID, ABA_API_KEY and ABA_QR_IMAGE_TEMPLATE in .env");return c}
+async function trustedCart(cart){if(!Array.isArray(cart)||!cart.length)throw Error("Cart is empty");const q=new Map();for(const x of cart){const id=String(x._id||x.productId||""),n=Number(x.qty||x.quantity||1);if(!mongoose.isValidObjectId(id)||!Number.isInteger(n)||n<1||n>99)throw Error("Invalid cart item");q.set(id,(q.get(id)||0)+n)}let rows=[],total=0;for(const [id,n] of q){const p=await Product.findById(id);if(!p||p.status==="inactive")throw Error("Product unavailable");if(Number(p.stock||0)<n)throw Error(`${p.name} is out of stock`);const price=Number(p.price||0),delivery=p.deliveryType==="free"?0:Number(p.deliveryFee||0);rows.push({_id:String(p._id),name:p.name_en||p.name,qty:n,price,deliveryFee:delivery});total+=price*n+delivery}return{rows,total:Number(total.toFixed(2))}}
+app.post("/api/payway/create",async(req,res)=>{try{const {name,phone,address,cart}=req.body||{};if(!name||!phone||!address)return res.status(400).json({error:"Name, phone and delivery address are required"});const trusted=await trustedCart(cart),cfg=abaCfg(),order=await Order.create({name:String(name).trim(),phone:String(phone).replace(/\D/g,""),address:String(address).trim(),cart:trusted.rows,total:trusted.total,status:"pending",paymentMethod:"ABA_KHQR",paymentStatus:"pending"});const req_time=abaTime(),tran_id=("N21"+Date.now().toString(36)+crypto.randomBytes(3).toString("hex")).slice(0,20),first_name=String(name).trim().split(/\s+/)[0].slice(0,20),last_name=String(name).trim().split(/\s+/).slice(1).join(" ").slice(0,20),currency=(process.env.ABA_CURRENCY||"USD").toUpperCase(),purchase_type="purchase",payment_option="abapay_khqr",lifetime=Number(process.env.ABA_QR_LIFETIME||15),callback_url=Buffer.from(process.env.ABA_CALLBACK_URL||`${req.protocol}://${req.get("host")}/api/payway/callback`).toString("base64"),items=Buffer.from(JSON.stringify(trusted.rows.map(x=>({name:x.name,quantity:x.qty,price:x.price})))).toString("base64"),template=cfg.template;
+const hashBase=req_time+cfg.merchant+tran_id+trusted.total.toFixed(2)+items+first_name+last_name+""+String(phone).slice(0,20)+purchase_type+payment_option+callback_url+""+currency+""+""+""+""+lifetime+template+""+""+"checkout_qr_url";
+const payload={req_time,merchant_id:cfg.merchant,tran_id,first_name,last_name,phone:String(phone).slice(0,20),amount:trusted.total.toFixed(2),currency,purchase_type,payment_option,items,callback_url,lifetime,qr_image_template:template,extra_response_fields:["checkout_qr_url"],hash:abaHash(hashBase,cfg.key)};
+const result=await axios.post(`${cfg.base}/api/payment-gateway/v1/payments/generate-qr`,payload,{headers:{"Content-Type":"application/json"},timeout:20000}),data=result.data||{},url=data.checkout_qr_url||data.checkoutQrUrl;if(!url||String(data.status?.code??"0")!=="0"){order.paymentStatus="failed";await order.save();return res.status(502).json({error:data.status?.message||"ABA did not return checkout_qr_url"})}order.paymentTranId=tran_id;await order.save();res.json({success:true,orderId:String(order._id),tranId:tran_id,amount:trusted.total,currency,checkoutQrUrl:url})}catch(e){console.error("ABA QR create:",e.response?.data||e.message);res.status(400).json({error:e.response?.data?.description||e.message||"ABA payment setup failed"})}});
+async function checkAba(tran){const order=await Order.findOne({paymentTranId:tran});if(!order||order.paymentStatus==="paid")return order;const c=abaCfg(),req_time=abaTime(),hash=abaHash(req_time+c.merchant+tran,c.key),r=await axios.post(`${c.base}/api/payment-gateway/v1/payments/check-transaction-2`,{req_time,merchant_id:c.merchant,tran_id:tran,hash},{headers:{"Content-Type":"application/json"},timeout:15000}),d=r.data||{},st=String(d.status??d.transaction_status??d.data?.status??"").toLowerCase();if(["0","success","paid","completed"].includes(st)){order.paymentStatus="paid";order.status="paid";order.paymentReference=String(d.apv||d.bank_ref||"");await order.save();if(!order.stockDeducted){for(const x of order.cart)await Product.findByIdAndUpdate(x._id,{$inc:{stock:-Number(x.qty||1)}});order.stockDeducted=true;await order.save()}}else if(["1","failed","fail","cancelled","canceled","expired"].includes(st)){order.paymentStatus="failed";order.status="payment_failed";await order.save()}return order}
+app.post("/api/payway/callback",async(req,res)=>{try{const t=String(req.body?.tran_id||req.body?.tranId||"");if(t)await checkAba(t);res.status(200).send("OK")}catch(e){console.error("ABA callback:",e.message);res.status(200).send("RECEIVED")}});
+app.get("/api/payway/status/:id",async(req,res)=>{try{let o=await Order.findById(req.params.id);if(!o)return res.status(404).json({error:"Order not found"});if(o.paymentStatus!=="paid"&&o.paymentTranId){try{await checkAba(o.paymentTranId)}catch(e){console.warn("ABA status pending:",e.response?.data||e.message)}}o=await Order.findById(req.params.id).select("status paymentStatus total paymentReference");res.json({status:o.paymentStatus||"pending",orderStatus:o.status,amount:o.total,reference:o.paymentReference||""})}catch(e){res.status(500).json({error:"Could not check payment status"})}});
 // ===== START =====
 const PORT = process.env.PORT || 3000;
 
