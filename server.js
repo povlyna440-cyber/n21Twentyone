@@ -293,13 +293,18 @@ app.post("/api/order", upload.single("slip"), async (req, res) => {
    const deliveryFee = hasFreeDelivery ? 0 : paidDeliveryFee;
    const total = Number((subtotal + deliveryFee).toFixed(2));
 
-const order = await Order.create({
+const telegramAuth = telegramUserFromRequest(req);
+    if (telegramAuth.supplied && !telegramAuth.userId) {
+      return res.status(401).json({ error: "Telegram session could not be verified. Reopen the shop from Telegram." });
+    }
+    const order = await Order.create({
   name: req.body.name,
   phone: String(req.body.phone || "")
   .replace(/\D/g,""),
   address: req.body.address || req.body.location || "",
   cart,
   total,
+  telegramUserId: telegramAuth.userId,
   slip: req.file ? "/uploads/" + req.file.filename : ""
 });
     const TOKEN = process.env.TG_TOKEN;
@@ -425,6 +430,33 @@ const productImage =
     res.status(500).json({ error: err.response?.data?.description || err.message || "Order failed" });
   }
 });
+// ===== MY ORDERS: DEVICE-LOCAL ORDER ID LIST =====
+app.post("/api/my-orders/device", async (req, res) => {
+  try {
+    const rawIds = Array.isArray(req.body?.orderIds) ? req.body.orderIds : [];
+    const ids = [...new Set(rawIds
+      .map((id) => String(id || "").trim())
+      .filter((id) => mongoose.Types.ObjectId.isValid(id))
+    )].slice(0, 100);
+
+    if (!ids.length) {
+      return res.json({ orders: [] });
+    }
+
+    // Only return the exact order IDs stored by this browser/device.
+    const orders = await Order.find({ _id: { $in: ids } })
+      .select("_id cart total status paymentStatus paymentMethod createdAt updatedAt note deliverySchedule")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.set("Cache-Control", "no-store");
+    return res.json({ orders });
+  } catch (error) {
+    console.error("Device My Orders Error:", error.message);
+    return res.status(500).json({ error: "Could not load your saved orders." });
+  }
+});
+
 // ===== TRACK ORDER BY PHONE =====
 app.get("/api/orders", async (req, res) => {
   try {
@@ -482,6 +514,45 @@ app.delete("/api/admin/orders", async (req, res) => {
 // ===== ADMIN STATIC =====
 app.use("/admin", express.static(path.join(__dirname, "admin")));
 const crypto = require("crypto");
+// ===== TELEGRAM MINI APP AUTH =====
+function verifyTelegramInitData(initData) {
+  try {
+    const raw = String(initData || "");
+    if (!raw || !process.env.TG_TOKEN) return null;
+    const params = new URLSearchParams(raw);
+    const receivedHash = params.get("hash");
+    const authDate = Number(params.get("auth_date") || 0);
+    if (!receivedHash || !authDate) return null;
+    // Reject stale or future-dated launch data (24-hour maximum age).
+    const now = Math.floor(Date.now() / 1000);
+    if (authDate > now + 60 || now - authDate > 86400) return null;
+    const checkString = [...params.entries()]
+      .filter(([key]) => key !== "hash" && key !== "signature")
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => `${key}=${value}`)
+      .join("\n");
+    const secretKey = crypto.createHmac("sha256", "WebAppData")
+      .update(process.env.TG_TOKEN)
+      .digest();
+    const calculated = crypto.createHmac("sha256", secretKey)
+      .update(checkString)
+      .digest();
+    const received = Buffer.from(receivedHash, "hex");
+    if (received.length !== calculated.length || !crypto.timingSafeEqual(received, calculated)) return null;
+    const user = JSON.parse(params.get("user") || "{}");
+    if (!user.id) return null;
+    return String(user.id);
+  } catch (error) {
+    return null;
+  }
+}
+function telegramUserFromRequest(req) {
+  const value = req.get("X-Telegram-Init-Data") || "";
+  if (!value) return { userId: "", supplied: false };
+  const userId = verifyTelegramInitData(value);
+  return { userId: userId || "", supplied: true };
+}
+
 function abaTime(){const d=new Date();return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,"0")+String(d.getUTCDate()).padStart(2,"0")+String(d.getUTCHours()).padStart(2,"0")+String(d.getUTCMinutes()).padStart(2,"0")+String(d.getUTCSeconds()).padStart(2,"0")}
 function abaHash(value,key){return crypto.createHmac("sha512",key).update(value,"utf8").digest("base64")}
 function abaCfg(){const c={merchant:process.env.ABA_MERCHANT_ID,key:process.env.ABA_API_KEY,base:(process.env.ABA_BASE_URL||"https://checkout-sandbox.payway.com.kh").replace(/\/$/,""),template:process.env.ABA_QR_IMAGE_TEMPLATE};if(!c.merchant||!c.key||!c.template)throw Error("Set ABA_MERCHANT_ID, ABA_API_KEY and ABA_QR_IMAGE_TEMPLATE in .env");return c}
@@ -505,7 +576,7 @@ async function trustedCart(cart){
     const productDeliveryFee=Math.max(0,Number(p.deliveryFee||0));
     if(isFree)hasFreeDelivery=true;
     else paidDeliveryFee=Math.max(paidDeliveryFee,productDeliveryFee);
-    rows.push({_id:String(p._id),name:p.name_en||p.name,qty:n,price,deliveryType:p.deliveryType||"paid",deliveryFee:0});
+    rows.push({_id:String(p._id),name:p.name_en||p.name,qty:n,price,images:Array.isArray(p.images)?p.images.filter(Boolean):[],deliveryType:p.deliveryType||"paid",deliveryFee:0});
     subtotal+=price*n;
   }
 
@@ -529,82 +600,38 @@ async function notifyTelegramOrder(order) {
     `👤 Name: ${order.name}`,
     `📞 Phone: ${order.phone}`,
     `📍 Address: ${order.address}`,
+    ...(order.note ? [`🚚 DELIVERY SCHEDULE / NOTE: ${order.note}`] : ["🚚 DELIVERY: Schedule not provided — please confirm with customer"]),
     "",
     "📦 ITEMS"
   ];
-
-  // Load the current product images from MongoDB. This also supports orders
-  // created by /api/payway/create before the customer submits the notice.
-  const media = [];
   for (const [index, item] of order.cart.entries()) {
     const qty = Number(item.qty || item.quantity || 1);
     const price = Number(item.price || 0);
-    const productName = item.name || item.name_en || item.name_kh || "Product";
-    const option = item.selectedOption || item.option || item.color || item.selectedColor || "";
-    const note = item.note || item.customerNote || "";
-    lines.push(`${index + 1}. ${productName}`);
-    lines.push(`   Quantity: ${qty} pcs`);
-    lines.push(`   Unit Price: $${price.toFixed(2)}`);
-    if (option) lines.push(`   Color/Option: ${option}`);
-    if (note) lines.push(`   Customer Note: ${note}`);
-    lines.push(`   Item Subtotal: $${(price * qty).toFixed(2)}`, "");
-
-    let imageUrl = item.cartImage || item.selectedImage || item.image || "";
-    if (!/^https?:\/\//i.test(imageUrl) && item._id && mongoose.isValidObjectId(String(item._id))) {
-      try {
-        const product = await Product.findById(item._id).select("images").lean();
-        imageUrl = product?.images?.[0] || "";
-      } catch (error) {
-        console.warn("Could not load product image for Telegram:", error.message);
-      }
-    }
-
-    if (/^https?:\/\//i.test(imageUrl)) {
-      // Cloudinary transformation: convert to compact JPG and cap the width.
-      // Other public image URLs are passed through unchanged.
-      const compactUrl = imageUrl.replace(
-        /\/upload\/(?!.*\/(?:f_auto|q_auto|w_800))/,
-        "/upload/f_jpg,q_auto:good,w_800,c_limit/"
-      );
-      media.push({
-        type: "photo",
-        media: compactUrl,
-        caption: `${productName} × ${qty} — $${(price * qty).toFixed(2)}${option ? `\n${option}` : ""}`
-      });
-    }
+    lines.push(`${index + 1}. ${item.name || item.name_en || "Product"} × ${qty} — $${(price * qty).toFixed(2)}`);
   }
+  lines.push("", `💰 TOTAL: $${Number(order.total || 0).toFixed(2)}`, "", "Payment is NOT verified. Please check the ABA account before confirming or shipping.");
 
-  lines.push(
-    "",
-    `💰 TOTAL: $${Number(order.total || 0).toFixed(2)}`,
-    "",
-    "Payment is NOT verified. Please check the ABA account before confirming or shipping."
-  );
-
+  // Send the detailed order text first so schedule and order details are always visible.
   await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
     chat_id: chatId,
     text: lines.join("\n")
   }, { timeout: 15000 });
 
-  // Telegram media groups accept 2–10 photos. Send batches for larger orders.
-  for (let i = 0; i < media.length; i += 10) {
-    const batch = media.slice(i, i + 10);
+  // Send one product photo per cart line (when a valid HTTPS image URL exists).
+  for (const item of order.cart) {
+    const imageUrl = Array.isArray(item.images) ? item.images.find(u => typeof u === "string" && /^https:\/\//i.test(u)) : "";
+    if (!imageUrl) continue;
+    const qty = Number(item.qty || item.quantity || 1);
+    const price = Number(item.price || 0);
+    const caption = `${item.name || "Product"} × ${qty} — $${(price * qty).toFixed(2)}`;
     try {
-      if (batch.length === 1) {
-        await axios.post(`https://api.telegram.org/bot${token}/sendPhoto`, {
-          chat_id: chatId,
-          photo: batch[0].media,
-          caption: batch[0].caption
-        }, { timeout: 20000 });
-      } else if (batch.length > 1) {
-        await axios.post(`https://api.telegram.org/bot${token}/sendMediaGroup`, {
-          chat_id: chatId,
-          media: batch
-        }, { timeout: 30000 });
-      }
-    } catch (error) {
-      console.error("Telegram product photo album failed:", error.response?.data || error.message);
-      // Do not fail the order notice if Telegram cannot fetch one or more images.
+      await axios.post(`https://api.telegram.org/bot${token}/sendPhoto`, {
+        chat_id: chatId,
+        photo: imageUrl,
+        caption
+      }, { timeout: 20000 });
+    } catch (photoError) {
+      console.error("Telegram product photo failed:", photoError.response?.data || photoError.message);
     }
   }
 
@@ -614,9 +641,26 @@ async function notifyTelegramOrder(order) {
 
 app.post("/api/order/manual-khqr", async (req, res) => {
   try {
-    const { name, phone, address, cart, note, requestId, orderId } = req.body || {};
+    const { name, phone, address, cart, note, deliveryMode, scheduleDate, scheduleTime, requestId, orderId } = req.body || {};
     if (!name || !phone || !address) {
       return res.status(400).json({ error: "Name, phone and delivery address are required." });
+    }
+
+    const telegramAuth = telegramUserFromRequest(req);
+    if (telegramAuth.supplied && !telegramAuth.userId) {
+      return res.status(401).json({ error: "Telegram session could not be verified. Reopen the shop from Telegram." });
+    }
+
+    const scheduleNote = deliveryMode === "later"
+      ? `Delivery schedule: ${scheduleDate === "tomorrow" ? "Tomorrow" : scheduleDate === "afterTomorrow" ? "After Tomorrow" : String(scheduleDate || "Day not selected")}, ${scheduleTime === "morning" ? "Morning (9–12)" : scheduleTime === "afternoon" ? "Afternoon (12–5)" : String(scheduleTime || "Time not selected")}`
+      : "";
+    const finalNote = [String(note || "").trim(), scheduleNote]
+      .filter(Boolean)
+      .filter((value, index, all) => all.indexOf(value) === index)
+      .join(" | ");
+
+    if (deliveryMode === "later" && (!scheduleDate || !scheduleTime)) {
+      return res.status(400).json({ error: "Delivery schedule is incomplete. Please select a day and time." });
     }
 
     let order = null;
@@ -632,15 +676,32 @@ app.post("/api/order/manual-khqr", async (req, res) => {
         name: String(name).trim(),
         phone: String(phone).replace(/\D/g, ""),
         address: String(address).trim(),
-        note: String(note || "").trim(),
+        note: finalNote,
         cart: trusted.rows,
         total: trusted.total,
         status: "pending",
         paymentMethod: "ABA_KHQR_MANUAL",
         paymentStatus: "pending",
         paymentNoticeSubmittedAt: new Date(),
-        checkoutRequestId: requestId ? String(requestId) : undefined
+        checkoutRequestId: requestId ? String(requestId) : undefined,
+        telegramUserId: telegramAuth.userId
       });
+    } else {
+      if (telegramAuth.userId && order.telegramUserId && String(order.telegramUserId) !== telegramAuth.userId) {
+        return res.status(403).json({ error: "This order belongs to another Telegram account." });
+      }
+      if (telegramAuth.userId && !order.telegramUserId) order.telegramUserId = telegramAuth.userId;
+      order.name = String(name).trim();
+      order.phone = String(phone).replace(/\D/g, "");
+      order.address = String(address).trim();
+      order.note = finalNote;
+      if (Array.isArray(cart) && cart.length) {
+        const trusted = await trustedCart(cart);
+        order.cart = trusted.rows;
+        order.total = trusted.total;
+      }
+      if (!order.paymentNoticeSubmittedAt) order.paymentNoticeSubmittedAt = new Date();
+      await order.save();
     }
 
     await notifyTelegramOrder(order);
@@ -654,7 +715,7 @@ app.post("/api/order/manual-khqr", async (req, res) => {
   }
 });
 
-app.post("/api/payway/create",async(req,res)=>{try{const {name,phone,address,cart}=req.body||{};if(!name||!phone||!address)return res.status(400).json({error:"Name, phone and delivery address are required"});const trusted=await trustedCart(cart),cfg=abaCfg(),order=await Order.create({name:String(name).trim(),phone:String(phone).replace(/\D/g,""),address:String(address).trim(),cart:trusted.rows,total:trusted.total,status:"pending",paymentMethod:"ABA_KHQR",paymentStatus:"pending"});const req_time=abaTime(),tran_id=("N21"+Date.now().toString(36)+crypto.randomBytes(3).toString("hex")).slice(0,20),first_name=String(name).trim().split(/\s+/)[0].slice(0,20),last_name=String(name).trim().split(/\s+/).slice(1).join(" ").slice(0,20),currency=(process.env.ABA_CURRENCY||"USD").toUpperCase(),purchase_type="purchase",payment_option="abapay_khqr",lifetime=Number(process.env.ABA_QR_LIFETIME||15),callback_url=Buffer.from(process.env.ABA_CALLBACK_URL||`${req.protocol}://${req.get("host")}/api/payway/callback`).toString("base64"),items=Buffer.from(JSON.stringify(trusted.rows.map(x=>({name:x.name,quantity:x.qty,price:x.price})))).toString("base64"),template=cfg.template;
+app.post("/api/payway/create",async(req,res)=>{try{const telegramAuth=telegramUserFromRequest(req);if(telegramAuth.supplied&&!telegramAuth.userId)return res.status(401).json({error:"Telegram session could not be verified. Reopen the shop from Telegram."});const {name,phone,address,cart}=req.body||{};if(!name||!phone||!address)return res.status(400).json({error:"Name, phone and delivery address are required"});const trusted=await trustedCart(cart),cfg=abaCfg(),order=await Order.create({name:String(name).trim(),phone:String(phone).replace(/\D/g,""),address:String(address).trim(),cart:trusted.rows,total:trusted.total,status:"pending",paymentMethod:"ABA_KHQR",paymentStatus:"pending",telegramUserId:telegramAuth.userId});const req_time=abaTime(),tran_id=("N21"+Date.now().toString(36)+crypto.randomBytes(3).toString("hex")).slice(0,20),first_name=String(name).trim().split(/\s+/)[0].slice(0,20),last_name=String(name).trim().split(/\s+/).slice(1).join(" ").slice(0,20),currency=(process.env.ABA_CURRENCY||"USD").toUpperCase(),purchase_type="purchase",payment_option="abapay_khqr",lifetime=Number(process.env.ABA_QR_LIFETIME||15),callback_url=Buffer.from(process.env.ABA_CALLBACK_URL||`${req.protocol}://${req.get("host")}/api/payway/callback`).toString("base64"),items=Buffer.from(JSON.stringify(trusted.rows.map(x=>({name:x.name,quantity:x.qty,price:x.price})))).toString("base64"),template=cfg.template;
 const hashBase=req_time+cfg.merchant+tran_id+trusted.total.toFixed(2)+items+first_name+last_name+""+String(phone).slice(0,20)+purchase_type+payment_option+callback_url+""+currency+""+""+""+""+lifetime+template+""+""+"checkout_qr_url";
 const payload={req_time,merchant_id:cfg.merchant,tran_id,first_name,last_name,phone:String(phone).slice(0,20),amount:trusted.total.toFixed(2),currency,purchase_type,payment_option,items,callback_url,lifetime,qr_image_template:template,extra_response_fields:["checkout_qr_url"],hash:abaHash(hashBase,cfg.key)};
 const result=await axios.post(`${cfg.base}/api/payment-gateway/v1/payments/generate-qr`,payload,{headers:{"Content-Type":"application/json"},timeout:20000}),data=result.data||{},url=data.checkout_qr_url||data.checkoutQrUrl;if(!url||String(data.status?.code??"0")!=="0"){order.paymentStatus="failed";await order.save();return res.status(502).json({error:data.status?.message||"ABA did not return checkout_qr_url"})}order.paymentTranId=tran_id;await order.save();res.json({success:true,orderId:String(order._id),tranId:tran_id,amount:trusted.total,currency,checkoutQrUrl:url})}catch(e){console.error("ABA QR create:",e.response?.data||e.message);res.status(400).json({error:e.response?.data?.description||e.message||"ABA payment setup failed"})}});
