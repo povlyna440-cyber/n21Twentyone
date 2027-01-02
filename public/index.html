@@ -2761,14 +2761,14 @@ body.dark .selected-price{
   <footer class="n21-payment-footer" aria-label="Accepted payment methods">
   <div class="n21-payment-footer-inner">
     <span class="n21-payment-footer-label">WE ACCEPT</span>
-    <img src="assets/aba-khqr-we-accept.svg" alt="We accept ABA KHQR" width="72" height="20">
+    <img src="assets/aba-we-accept.svg" alt="We accept ABA and KHQR" width="135" height="38">
   </div>
 </footer>
 <style>
 .n21-payment-footer{padding:18px 16px;text-align:center;background:#fff;border-top:1px solid #e8e4dc}
 .n21-payment-footer-inner{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
 .n21-payment-footer-label{font:750 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.8px;color:#777}
-.n21-payment-footer img{display:block;width:72px;height:20px;object-fit:contain}
+.n21-payment-footer img{display:block;width:135px;height:38px;object-fit:contain}
 </style>
 <script>
   const API_ORIGIN = window.location.origin;
@@ -2836,7 +2836,7 @@ function openTelegramChat() {
     .filter(Boolean);
 
   if (!viewerImages.length) {
-    viewerImages = [img.src];
+    viewerImages = [img.src];s
   }
 
   viewerIndex = Math.max(0, viewerImages.indexOf(img.src));
