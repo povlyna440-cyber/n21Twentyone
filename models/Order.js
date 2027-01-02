@@ -19,6 +19,47 @@ const orderSchema = new mongoose.Schema(
       required: true
     },
 
+    note: {
+      type: String,
+      default: ""
+    },
+
+    deliverySchedule: {
+      type: String,
+      default: ""
+    },
+
+    paymentMethod: {
+      type: String,
+      default: ""
+    },
+
+    paymentStatus: {
+      type: String,
+      default: "pending"
+    },
+
+    paymentNoticeSubmittedAt: {
+      type: Date,
+      default: null
+    },
+
+    telegramNotifiedAt: {
+      type: Date,
+      default: null
+    },
+
+    checkoutRequestId: {
+      type: String,
+      default: ""
+    },
+
+    telegramUserId: {
+      type: String,
+      default: "",
+      index: true
+    },
+
     cart: {
       type: Array,
       default: []
@@ -29,11 +70,6 @@ const orderSchema = new mongoose.Schema(
       default: 0
     },
 
-    paymentMethod: { type: String, default: "" },
-    paymentStatus: { type: String, default: "pending" },
-    paymentTranId: { type: String, default: "" },
-    paymentReference: { type: String, default: "" },
-    stockDeducted: { type: Boolean, default: false },
     slip: {
       type: String,
       default: ""
