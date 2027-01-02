@@ -2447,6 +2447,220 @@ body.dark .selected-price{
     translateY(0)
     scale(1);
 }
+
+/* N21 product gallery + premium cart icon */
+.detail-cart {
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(20,20,20,.48), rgba(255,255,255,.18));
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.32);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease;
+}
+.detail-cart:active { transform: scale(.92); }
+.detail-cart-icon {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.detail-cart .cart-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid #fffdf7;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: #17120a;
+  background: linear-gradient(135deg,#ffe58a,#d4a514);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+.detail-thumb {
+  flex: 0 0 auto;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #f4f0e2;
+  cursor: pointer;
+}
+.detail-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.detail-thumb.active {
+  border-color: #d4af37;
+  box-shadow: 0 0 0 2px rgba(247,215,116,.28);
+}
+.detail-hero {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.detail-img {
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-drag: none;
+}
+@media (max-width: 768px) {
+  .detail-cart { width: 44px; height: 44px; border-radius: 15px; }
+  .detail-cart-icon { width: 23px; height: 23px; }
+  .detail-thumb { width: 62px; height: 62px; }
+}
+
+
+/* Floating cart shortcut: place it beside the Ready to Ship badge,
+   just above the sticky Order Now bar (not on top of the product photo). */
+.detail-cart-bottom {
+  position: fixed;
+  top: auto !important;
+  right: max(18px, calc((100vw - 430px) / 2 + 18px));
+  bottom: 120px;
+  z-index: 10001;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fffdf7, #f3df9a);
+  color: #8b6811;
+  box-shadow: 0 7px 20px rgba(91,65,7,.22), inset 0 1px 0 #fff;
+}
+.detail-cart-bottom .cart-count {
+  top: -6px;
+  right: -6px;
+}
+.detail-bottom {
+  grid-template-columns: 52px 52px minmax(0,1fr) minmax(0,1fr);
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 768px) {
+  .detail-cart-bottom {
+    top: auto !important;
+    right: 20px;
+    bottom: 120px;
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+  }
+}
+@media (min-width: 769px) {
+  .detail-cart-bottom {
+    top: auto !important;
+    right: max(24px, calc((100vw - 780px) / 2 + 24px));
+    bottom: 136px;
+    width: 54px;
+    height: 54px;
+  }
+}
+
+/* N21 Quick Cart bottom sheet */
+.quick-cart-backdrop{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.42);opacity:0;visibility:hidden;transition:.22s}
+.quick-cart-backdrop.show{opacity:1;visibility:visible}
+.quick-cart-sheet{position:fixed;left:50%;bottom:0;z-index:9001;width:min(100%,640px);max-height:min(82vh,720px);transform:translate(-50%,105%);background:#fff;color:#171717;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.2);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+.quick-cart-sheet.show{transform:translate(-50%,0)}
+.quick-cart-handle{width:42px;height:4px;border-radius:9px;background:#dedede;margin:9px auto 12px}
+.quick-cart-head{display:flex;align-items:center;justify-content:space-between;padding:0 17px 12px;border-bottom:1px solid #eee}
+.quick-cart-head strong{font-size:18px}.quick-cart-head small{font-size:12px;color:#929292;font-weight:500;margin-left:5px}
+.quick-cart-close{border:0;background:transparent;color:#888;font-size:23px;width:32px;height:32px}
+.quick-cart-list{overflow:auto;padding:8px 16px;flex:1;min-height:70px}
+.quick-cart-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.quick-cart-item img{width:42px;height:42px;border-radius:9px;object-fit:cover;background:#f4f4f4}
+.quick-cart-item-name{font-size:13px;font-weight:700;line-height:1.25}
+.quick-cart-item-option{font-size:11px;color:#929292;margin-top:4px}
+.quick-cart-item-bottom{display:flex;align-items:center;gap:9px;margin-top:7px}
+.quick-cart-remove{border:0;background:#f6f6f6;color:#b45a5a;border-radius:50%;width:27px;height:27px}
+.quick-cart-qty{font-size:12px;color:#777;min-width:12px;text-align:center}
+.quick-cart-plus,.quick-cart-minus{border:1px solid #d9bd62;border-radius:50%;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;font-weight:800;cursor:pointer;transition:transform .15s,background .15s}
+.quick-cart-plus{background:linear-gradient(145deg,#f5df8b,#c99b25);color:#211a08;box-shadow:0 2px 6px rgba(173,132,25,.18)}
+.quick-cart-minus{background:#fffdf6;color:#8a6817}
+.quick-cart-plus:active,.quick-cart-minus:active{transform:scale(.92)}
+.quick-cart-qty{font-size:13px;color:#201b10;font-weight:800;min-width:18px;text-align:center}
+.quick-cart-remove{border:1px solid #eadfbf;background:#fffaf0;color:#8a6817;border-radius:9px;width:27px;height:27px;font-size:16px}
+.quick-cart-head strong{color:#211b0c}
+.quick-cart-line.total{color:#211b0c}
+.quick-cart-checkout{border:1px solid #c9a33a;background:linear-gradient(135deg,#f4dc83,#c99a22);color:#211805;box-shadow:0 3px 9px rgba(173,132,25,.18)}
+.quick-cart-full{border:1px solid #d8c78f;background:#fffdf6;color:#2a2416}
+.quick-cart-handle{background:#d9c78c}
+.quick-cart-item{padding:12px 0}
+.quick-cart-item img{border:1px solid #eee2bd}
+
+.quick-cart-price{font-size:13px;font-weight:800;white-space:nowrap}
+.quick-cart-summary{padding:10px 17px 14px;border-top:1px solid #eee}
+.quick-cart-line{display:flex;justify-content:space-between;color:#999;font-size:13px;padding:4px 0}
+.quick-cart-line.total{font-size:16px;font-weight:800;color:#111;padding-top:9px}
+.quick-cart-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.quick-cart-actions button{height:44px;border-radius:13px;font-size:13px;font-weight:800}
+.quick-cart-full{border:1px solid #ddd;background:#f4f4f4;color:#222}
+.quick-cart-checkout{border:0;background:#35a6d8;color:#fff}
+.quick-cart-empty{text-align:center;color:#999;padding:30px 10px;font-size:14px}
+body.quick-cart-open{overflow:hidden}
+
+
+/* N21 premium add-to-cart toast */
+#n21CartToast{
+  position:fixed;
+  left:50%;
+  bottom:calc(92px + env(safe-area-inset-bottom, 0px));
+  transform:translate(-50%,18px);
+  z-index:99999;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  width:max-content;
+  max-width:calc(100vw - 32px);
+  padding:12px 17px;
+  border:1px solid rgba(212,175,55,.55);
+  border-radius:16px;
+  color:#fff8df;
+  background:linear-gradient(135deg,#17130a 0%,#3b2d0c 58%,#b68a20 150%);
+  box-shadow:0 12px 32px rgba(25,18,4,.28),0 0 0 3px rgba(212,175,55,.10);
+  font:600 13px/1.35 inherit;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .22s ease,transform .22s ease,visibility .22s;
+}
+#n21CartToast.show{
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0);
+}
+#n21CartToast .n21-toast-check{
+  display:grid;
+  place-items:center;
+  flex:0 0 27px;
+  width:27px;height:27px;
+  border-radius:50%;
+  color:#211906;
+  background:linear-gradient(145deg,#f8e7a0,#d4af37);
+  font-size:16px;
+  font-weight:900;
+}
+#n21CartToast .n21-toast-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+#n21CartToast .n21-toast-title{font-size:13px;font-weight:800;color:#f6d879}
+#n21CartToast .n21-toast-sub{font-size:11px;font-weight:500;color:#fff8df;opacity:.88}
+@media(min-width:700px){
+  #n21CartToast{bottom:28px}
+}
+
 </style>
 </head>
 
@@ -2607,14 +2821,7 @@ body.dark .selected-price{
 </button>
     <img id="detailImg" class="detail-img" onclick="openDetailImageFull()" alt="">
 <button class="detail-zoom" type="button" onclick="openDetailImageFull()" aria-label="View image">⛶</button>
-<button
-  class="detail-cart"
-  type="button"
-  onclick="goTo('cart.html')"
->
-  🛒
-  <span id="detailCartCount" class="cart-count">0</span>
-</button>
+
   </div>
 
   <div id="detailThumbs" class="detail-thumbs"></div>
@@ -2688,6 +2895,21 @@ body.dark .selected-price{
   <span>Order now</span>
 </button>
   </div>
+
+<button
+  class="detail-cart detail-cart-bottom"
+  type="button"
+  onclick="openMiniCart()"
+  aria-label="Open shopping cart"
+  title="Shopping cart"
+>
+  <svg class="detail-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L21 8H6"/>
+    <circle cx="10" cy="20" r="1.35"/>
+    <circle cx="18" cy="20" r="1.35"/>
+  </svg>
+  <span id="detailCartCount" class="cart-count">0</span>
+</button>
 </div>
 
 <div id="modal" class="modal">
@@ -2770,6 +2992,14 @@ body.dark .selected-price{
 .n21-payment-footer-label{font:750 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.8px;color:#777}
 .n21-payment-footer img{display:block;width:135px;height:38px;object-fit:contain}
 </style>
+
+<div id="n21CartToast" role="status" aria-live="polite">
+  <span class="n21-toast-check">✓</span>
+  <span class="n21-toast-copy">
+    <span class="n21-toast-title" id="n21CartToastTitle">Added to Cart</span>
+    <span class="n21-toast-sub" id="n21CartToastSub">Your item has been added successfully.</span>
+  </span>
+</div>
 <script>
   const API_ORIGIN = window.location.origin;
   const TELEGRAM_URL = "https://t.me/N21twentyone";
@@ -2836,7 +3066,7 @@ function openTelegramChat() {
     .filter(Boolean);
 
   if (!viewerImages.length) {
-    viewerImages = [img.src];s
+    viewerImages = [img.src];
   }
 
   viewerIndex = Math.max(0, viewerImages.indexOf(img.src));
@@ -2859,7 +3089,10 @@ function openProductDetail(id) {
 
   const firstImage = getProductImage(product);
 
-  document.getElementById("detailImg").src = firstImage;
+  currentDetailImages = images.map((img) => imageUrl(img)).filter(Boolean);
+  if (!currentDetailImages.length && firstImage) currentDetailImages = [firstImage];
+  currentDetailIndex = 0;
+  document.getElementById("detailImg").src = currentDetailImages[0] || firstImage;
   document.getElementById("detailImg").alt = getName(product);
   document.getElementById("detailName").innerText = getName(product);
   document.getElementById("detailPrice1").innerText = money(price);
@@ -2867,10 +3100,9 @@ function openProductDetail(id) {
   document.getElementById("detailPrice3").innerText = money(Math.max(price - 0.30, 0));
   document.getElementById("detailDescription").innerText =
   product.description || "មិនមានពិពណ៌នា";
-  document.getElementById("detailThumbs").innerHTML = images.map((img, index) => {
-    const url = imageUrl(img);
+  document.getElementById("detailThumbs").innerHTML = currentDetailImages.map((url, index) => {
     const active = index === 0 ? " active" : "";
-    return `<img class="${active}" src="${url}" onclick="setDetailImage(this, '${url}')">`;
+    return `<button class="detail-thumb${active}" type="button" aria-label="View product image ${index + 1}" onclick="setDetailImage(this, ${index})"><img src="${url}" alt=""></button>`;
   }).join("");
  renderDetailRelated(product);
 document.getElementById("detailPage").style.display = "block";
@@ -2901,11 +3133,60 @@ function renderDetailRelated(current) {
   }).join("");
 }
 
-function setDetailImage(el, url) {
-  document.getElementById("detailImg").src = url;
-  document.querySelectorAll("#detailThumbs img").forEach((img) => img.classList.remove("active"));
-  el.classList.add("active");
+let currentDetailImages = [];
+let currentDetailIndex = 0;
+
+function showDetailImage(index) {
+  if (!currentDetailImages.length) return;
+  currentDetailIndex = (index + currentDetailImages.length) % currentDetailImages.length;
+  const main = document.getElementById("detailImg");
+  main.src = currentDetailImages[currentDetailIndex];
+  document.querySelectorAll("#detailThumbs .detail-thumb").forEach((button, i) => {
+    button.classList.toggle("active", i === currentDetailIndex);
+  });
+  const activeThumb = document.querySelector("#detailThumbs .detail-thumb.active");
+  if (activeThumb) activeThumb.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
 }
+
+function setDetailImage(el, index) {
+  showDetailImage(Number(index) || 0);
+}
+
+// Swipe / drag support for the main product photo.
+(function setupProductImageSwipe() {
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  const bind = () => {
+    const hero = document.querySelector(".detail-hero");
+    if (!hero || hero.dataset.swipeReady) return;
+    hero.dataset.swipeReady = "1";
+    hero.addEventListener("touchstart", (event) => {
+      if (!event.touches || event.touches.length !== 1) return;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    hero.addEventListener("touchend", (event) => {
+      if (!tracking || !event.changedTouches || !event.changedTouches.length) return;
+      tracking = false;
+      const dx = event.changedTouches[0].clientX - startX;
+      const dy = event.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        showDetailImage(currentDetailIndex + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+    hero.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") showDetailImage(currentDetailIndex - 1);
+      if (event.key === "ArrowRight") showDetailImage(currentDetailIndex + 1);
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bind, { once: true });
+  } else {
+    bind();
+  }
+})();
 
 function closeProductDetail() {
   document.getElementById("detailPage").style.display = "none";
@@ -3332,6 +3613,42 @@ function updateStaticText() {
     document.getElementById("suggestions").innerHTML = "";
     renderProducts([product]);
   }
+
+function quickCartEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function getQuickCartData(){
+ const cart=JSON.parse(localStorage.getItem("cart")||"[]");let subtotal=0,paidDelivery=0,hasFree=false,qtyTotal=0;
+ cart.forEach(item=>{const qty=Math.max(1,Number(item.qty||item.quantity||1));subtotal+=Number(item.price||0)*qty;qtyTotal+=qty;
+ const deliveryType=String(item.deliveryType||item.delivery||"").toLowerCase();
+ if(deliveryType.includes("free"))hasFree=true;else if(typeof getDeliveryFee==="function")paidDelivery=Math.max(paidDelivery,Number(getDeliveryFee(item)||0));});
+ const delivery=hasFree?0:paidDelivery;return{cart,subtotal,delivery,total:subtotal+delivery,qtyTotal};
+}
+function renderMiniCart(){
+ const box=document.getElementById("quickCartList");if(!box)return;const d=getQuickCartData();
+ document.getElementById("quickCartItemCount").textContent=`${d.qtyTotal} items`;
+ document.getElementById("quickCartSubtotal").textContent=`$${Number(d.subtotal).toFixed(2)}`;
+ document.getElementById("quickCartDelivery").textContent=d.delivery===0?"Free":`$${Number(d.delivery).toFixed(2)}`;
+ document.getElementById("quickCartTotal").textContent=`$${Number(d.total).toFixed(2)}`;
+ if(!d.cart.length){box.innerHTML='<div class="quick-cart-empty">Your cart is empty.</div>';return;}
+ box.innerHTML=d.cart.map((item,i)=>{const qty=Math.max(1,Number(item.qty||item.quantity||1));const name=item.name_en||item.name||item.name_kh||"Product";
+ const option=[item.selectedColor||item.color||"",item.selectedSize||""].filter(Boolean).join(" / ");
+ const image=item.cartImage||item.selectedImage||(Array.isArray(item.images)?item.images[0]:"")||item.image||"";
+ return `<div class="quick-cart-item"><img src="${quickCartEscape(image)}" alt="" onerror="this.style.visibility='hidden'"><div><div class="quick-cart-item-name">${quickCartEscape(name)}</div>${option?`<div class="quick-cart-item-option">${quickCartEscape(option)}</div>`:""}<div class="quick-cart-item-bottom"><button class="quick-cart-minus" type="button" onclick="decreaseQuickCartItem(${i})" aria-label="Decrease quantity">−</button><span class="quick-cart-qty">${qty}</span><button class="quick-cart-plus" type="button" onclick="increaseQuickCartItem(${i})" aria-label="Increase quantity">+</button></div></div><div class="quick-cart-price">$${(Number(item.price||0)*qty).toFixed(2)}</div></div>`;}).join("");
+}
+function openMiniCart(){renderMiniCart();document.getElementById("quickCartBackdrop")?.classList.add("show");document.getElementById("quickCartSheet")?.classList.add("show");document.body.classList.add("quick-cart-open");}
+function closeMiniCart(){document.getElementById("quickCartBackdrop")?.classList.remove("show");document.getElementById("quickCartSheet")?.classList.remove("show");document.body.classList.remove("quick-cart-open");}
+function removeQuickCartItem(i){const c=JSON.parse(localStorage.getItem("cart")||"[]");c.splice(i,1);localStorage.setItem("cart",JSON.stringify(c));if(typeof updateCartCount==="function")updateCartCount();renderMiniCart();}
+function decreaseQuickCartItem(i){
+ const c=JSON.parse(localStorage.getItem("cart")||"[]");if(!c[i])return;
+ const current=Math.max(1,Number(c[i].qty||c[i].quantity||1));
+ const next=current-1;
+ if(next<=0)c.splice(i,1);else{c[i].qty=next;delete c[i].quantity;}
+ localStorage.setItem("cart",JSON.stringify(c));
+ if(typeof updateCartCount==="function")updateCartCount();
+ renderMiniCart();
+}
+function increaseQuickCartItem(i){const c=JSON.parse(localStorage.getItem("cart")||"[]");if(!c[i])return;c[i].qty=Number(c[i].qty||c[i].quantity||1)+1;localStorage.setItem("cart",JSON.stringify(c));if(typeof updateCartCount==="function")updateCartCount();renderMiniCart();}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMiniCart();});
+
 function updateCartCount() {
 
   const cart = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -3493,6 +3810,21 @@ function selectSize(el) {
   selectedSize = el.innerText.trim();
 }
 
+let n21CartToastTimer = null;
+function showN21CartToast(message) {
+  const toast = document.getElementById("n21CartToast");
+  const title = document.getElementById("n21CartToastTitle");
+  const sub = document.getElementById("n21CartToastSub");
+  if (!toast) return;
+  if (title) title.textContent = message || "Added to Cart";
+  if (sub) sub.textContent = "Your item has been added successfully.";
+  toast.classList.remove("show");
+  void toast.offsetWidth;
+  toast.classList.add("show");
+  clearTimeout(n21CartToastTimer);
+  n21CartToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
   function addToCartModal() {
   if (!currentProduct) return;
   if (!inStock(currentProduct)) {
@@ -3528,7 +3860,7 @@ selectedList.forEach((option) => {
   });
 });
     localStorage.setItem("cart", JSON.stringify(cart));
-    alert(text().added);
+    showN21CartToast(text().added);
     updateCartCount();
     closeModal();
   }
@@ -3720,6 +4052,26 @@ window.addEventListener("pageshow", updateCartCount);
 document.addEventListener("DOMContentLoaded", updateCartCount);
 
 </script>
+
+
+<div id="quickCartBackdrop" class="quick-cart-backdrop" onclick="closeMiniCart()"></div>
+<section id="quickCartSheet" class="quick-cart-sheet" role="dialog" aria-modal="true" aria-label="Shopping cart">
+  <div class="quick-cart-handle"></div>
+  <div class="quick-cart-head">
+    <div><strong>Cart</strong><small id="quickCartItemCount">0 items</small></div>
+    <button class="quick-cart-close" type="button" onclick="closeMiniCart()" aria-label="Close cart">×</button>
+  </div>
+  <div id="quickCartList" class="quick-cart-list"></div>
+  <div class="quick-cart-summary">
+    <div class="quick-cart-line"><span>Subtotal</span><strong id="quickCartSubtotal">$0.00</strong></div>
+    <div class="quick-cart-line"><span>Delivery</span><strong id="quickCartDelivery">$0.00</strong></div>
+    <div class="quick-cart-line total"><span>Total</span><strong id="quickCartTotal">$0.00</strong></div>
+    <div class="quick-cart-actions">
+      <button class="quick-cart-full" type="button" onclick="goTo('cart.html')">View Full Cart</button>
+      <button class="quick-cart-checkout" type="button" onclick="goTo('checkout.html')">Checkout</button>
+    </div>
+  </div>
+</section>
 
 </body>
 </html>

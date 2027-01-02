@@ -342,6 +342,38 @@ body {
   transform:translateY(-4px);
   box-shadow:0 14px 28px rgba(0,0,0,.12);
 }
+
+/* N21 premium cart polish */
+.item{align-items:flex-start;gap:13px;padding:15px;border-radius:20px;background:linear-gradient(145deg,#fffefa,#fffaf0);border:1px solid rgba(212,175,55,.32);box-shadow:0 10px 26px rgba(42,33,15,.07)}
+.item img{width:88px;height:88px;flex-basis:88px;border-radius:15px;box-shadow:0 4px 12px rgba(8,7,11,.08)}
+.info h4{font-size:14px;letter-spacing:.1px;margin:2px 0 8px}
+.qty-box{margin:8px 0 10px}
+.qty-control{gap:9px;padding:4px 6px;background:#fff9e8;border:1px solid rgba(212,175,55,.4);box-shadow:inset 0 1px 2px rgba(0,0,0,.03)}
+.qty-control button{width:30px;height:30px;display:grid;place-items:center;background:linear-gradient(145deg,#f9e8a8,#d4af37);color:#211a08;border:1px solid rgba(138,107,22,.18);font-size:17px;box-shadow:0 2px 5px rgba(138,107,22,.14)}
+.qty-control strong{min-width:20px;color:#211a08;font-size:13px}
+.price{margin-top:10px;font-size:16px;color:#b8891d}
+.option-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:5px 0;color:#6f6652;font-size:12px}
+.option-value{color:#211a08;font-weight:800}
+.edit-option-btn{border:1px solid rgba(212,175,55,.48);border-radius:999px;padding:5px 10px;background:#fff8df;color:#806014;font-size:11px;font-weight:800;cursor:pointer}
+.edit-option-btn:active{transform:scale(.96)}
+.note-row{margin-top:5px;color:#7b6a43;font-size:11px}
+.option-modal-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,7,11,.48);backdrop-filter:blur(3px)}
+.option-modal-backdrop.show{display:flex}
+.option-modal{width:min(100%,560px);padding:18px 18px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:linear-gradient(180deg,#fffefa,#fbf6e9);box-shadow:0 -12px 40px rgba(0,0,0,.2);animation:optionRise .22s ease}
+@keyframes optionRise{from{transform:translateY(30px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.option-modal-handle{width:42px;height:4px;margin:0 auto 15px;border-radius:8px;background:#dfd4b6}
+.option-modal h3{font-size:17px;color:#171208;margin-bottom:5px}
+.option-modal p{font-size:12px;color:#83785e;margin-bottom:15px}
+.option-field{display:block;margin:11px 0}
+.option-field span{display:block;margin-bottom:6px;color:#6c6044;font-size:12px;font-weight:800}
+.option-field input,.option-field textarea{width:100%;border:1px solid #e5d7ae;border-radius:12px;background:#fff;padding:12px 13px;color:#211a08;font-size:14px;outline:none}
+.option-field input:focus,.option-field textarea:focus{border-color:#c6a13b;box-shadow:0 0 0 3px rgba(212,175,55,.13)}
+.option-modal-actions{display:flex;gap:9px;margin-top:16px}
+.option-modal-actions button{flex:1;min-height:44px;border-radius:13px;font-size:13px;font-weight:900;cursor:pointer}
+.option-cancel{border:1px solid #e4d9bb;background:#fff;color:#665b43}
+.option-save{border:0;background:linear-gradient(135deg,#f7d774,#d4af37);color:#171208;box-shadow:0 5px 14px rgba(212,175,55,.2)}
+@media(max-width:600px){.item{padding:12px;gap:10px}.item img{width:76px;height:76px;flex-basis:76px}.option-modal{border-radius:22px 22px 0 0}}
+
 </style>
 </head>
 
@@ -355,6 +387,28 @@ body {
 
 <!-- ITEMS -->
 <div class="container" id="list"></div>
+
+
+<!-- N21 OPTION EDITOR -->
+<div id="optionModalBackdrop" class="option-modal-backdrop" onclick="closeOptionEditor(event)">
+  <section class="option-modal" role="dialog" aria-modal="true" aria-labelledby="optionModalTitle">
+    <div class="option-modal-handle"></div>
+    <h3 id="optionModalTitle">Edit product option</h3>
+    <p>Update the selected color, size or product option before checkout.</p>
+    <label class="option-field">
+      <span>Color / Size / Option</span>
+      <input id="editOptionInput" type="text" maxlength="120" placeholder="Example: Black / 42mm">
+    </label>
+    <label class="option-field">
+      <span>Note (optional)</span>
+      <textarea id="editNoteInput" rows="2" maxlength="250" placeholder="Add a note for the seller"></textarea>
+    </label>
+    <div class="option-modal-actions">
+      <button class="option-cancel" type="button" onclick="closeOptionEditor()">Cancel</button>
+      <button class="option-save" type="button" onclick="saveOptionEditor()">Save changes</button>
+    </div>
+  </section>
+</div>
 
 <!-- FOOTER -->
 <div class="footer">
@@ -512,7 +566,11 @@ function render(){
     <button onclick="changeQty(${i},1)">+</button>
   </div>
 </div>
-            ${option ? `<div>${text.option}: <strong style="color:#0f172a">${escapeText(option)}</strong></div>` : ""}
+            <div class="option-row">
+              <span>${text.option}:</span>
+              <strong class="option-value">${option ? escapeText(option) : "Not selected"}</strong>
+              <button class="edit-option-btn" type="button" onclick="openOptionEditor(${i})">✎ Edit</button>
+            </div>
             ${delivery > 0 ? `<div>Delivery: <strong style="color:#0f172a">$${money(delivery)}</strong></div>` : ""}
             ${note ? `<div>${text.note}: <strong style="color:#0f172a">${escapeText(note)}</strong></div>` : ""}
           </div>
@@ -553,9 +611,10 @@ window.dispatchEvent(new Event("cartUpdated"));
 render();
 }
 function changeQty(i,change){
-  const qty = Number(cart[i].qty || 1);
+  const qty = Number(cart[i].qty || cart[i].quantity || 1);
 
   cart[i].qty = qty + change;
+  delete cart[i].quantity;
 
   if(cart[i].qty <= 0){
     cart.splice(i,1);
@@ -566,6 +625,41 @@ function changeQty(i,change){
 
   render();
 }
+
+let editingCartIndex = -1;
+function openOptionEditor(index){
+  if(!cart[index]) return;
+  editingCartIndex = index;
+  document.getElementById("editOptionInput").value = getOption(cart[index]);
+  document.getElementById("editNoteInput").value = cart[index].note || "";
+  document.getElementById("optionModalBackdrop").classList.add("show");
+  document.body.style.overflow = "hidden";
+  setTimeout(()=>document.getElementById("editOptionInput").focus(),80);
+}
+function closeOptionEditor(event){
+  if(event && event.target && event.target.id !== "optionModalBackdrop") return;
+  document.getElementById("optionModalBackdrop").classList.remove("show");
+  document.body.style.overflow = "";
+  editingCartIndex = -1;
+}
+function saveOptionEditor(){
+  if(editingCartIndex < 0 || !cart[editingCartIndex]) return;
+  const option = document.getElementById("editOptionInput").value.trim();
+  const note = document.getElementById("editNoteInput").value.trim();
+  cart[editingCartIndex].selectedOption = option;
+  cart[editingCartIndex].option = option;
+  cart[editingCartIndex].note = note;
+  localStorage.setItem("cart",JSON.stringify(cart));
+  window.dispatchEvent(new Event("cartUpdated"));
+  document.getElementById("optionModalBackdrop").classList.remove("show");
+  document.body.style.overflow = "";
+  editingCartIndex = -1;
+  render();
+}
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape" && editingCartIndex>=0) closeOptionEditor();
+});
+
 function goCheckout(){
   if(cart.length === 0){
     alert(t().emptyAlert);
